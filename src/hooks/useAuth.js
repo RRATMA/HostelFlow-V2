@@ -1,105 +1,224 @@
-/**
- * Custom Hook: useAuth
- * 
- * Manages authentication state and operations including:
- * - User session management
- * - Login and logout functionality
- * - Role-based access control
- */
+// import { useState, useEffect, useCallback, useRef } from 'react';
+// import { supabase } from '../lib/supabaseClient';
 
-import { useState, useEffect } from 'react';
+// export const useAuth = () => {
+//   const [user, setUser] = useState(null);
+//   const [userProfile, setUserProfile] = useState(null);
+//   const [loading, setLoading] = useState(true);
+
+//   const fetchProfile = useCallback(async (authUser) => {
+//     if (!authUser) {
+//       setLoading(false);
+//       return null;
+//     }
+    
+//     try {
+//       let { data, error } = await supabase
+//         .from('users')
+//         .select('*')
+//         .eq('id', authUser.id)
+//         .maybeSingle();
+      
+//       if (error) throw error;
+
+//       if (!data) {
+//         const { data: newProfile, error: createError } = await supabase
+//           .from('users')
+//           .insert([{ 
+//             id: authUser.id, 
+//             email: authUser.email, 
+//             name: authUser.user_metadata?.name || 'New User',
+//             role: 'admin' 
+//           }])
+//           .select().single();
+
+//         if (createError) throw createError;
+//         data = newProfile;
+//       }
+
+//       setUserProfile(data);
+//       return data;
+//     } catch (err) {
+//       console.error("Sync Error:", err.message);
+//       const fallback = { id: authUser.id, role: 'admin', email: authUser.email };
+//       setUserProfile(fallback);
+//       return fallback;
+//     } finally {
+//       setLoading(false);
+//     }
+//   }, []);
+
+//   useEffect(() => {
+//     const initSession = async () => {
+//       const { data: { session } } = await supabase.auth.getSession();
+//       if (session?.user) {
+//         setUser(session.user);
+//         await fetchProfile(session.user);
+//       } else {
+//         setLoading(false);
+//       }
+//     };
+
+//     initSession();
+
+//     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+//       if (session?.user) {
+//         setUser(session.user);
+//         await fetchProfile(session.user);
+//       } else {
+//         setUser(null);
+//         setUserProfile(null);
+//         setLoading(false);
+//       }
+//     });
+
+//     return () => subscription?.unsubscribe();
+//   }, [fetchProfile]);
+
+//   const signIn = async (email, password) => {
+//     setLoading(true);
+//     const result = await supabase.auth.signInWithPassword({ 
+//       email: email.trim(), 
+//       password 
+//     });
+    
+//     // Jar login success jhālē, tar lagech profile fetch karā
+//     if (result.data?.user) {
+//       await fetchProfile(result.data.user);
+//     } else {
+//       setLoading(false);
+//     }
+//     return result;
+//   };
+
+//   const signOut = async () => {
+//     await supabase.auth.signOut();
+//     setUser(null);
+//     setUserProfile(null);
+//     window.location.href = '/login';
+//   };
+
+//   return { 
+//     user: user ? { ...user, ...userProfile } : null,
+//     userProfile, 
+//     loading, 
+//     role: userProfile?.role || null, 
+//     isAuthenticated: !!user, 
+//     signIn, 
+//     signOut 
+//   };
+// };
+
+
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
 export const useAuth = () => {
-  const [user, setUser] = useState(null);
-  const [userProfile, setUserProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const isInitialized = useRef(false);
 
-  useEffect(() => {
-    // Check active sessions and sets the user
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchUserProfile(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
+  // 1. Profile Fetch + Auto Creation Logic
+  const fetchProfile = useCallback(async (authUser) => {
+    if (!authUser) return;
+    try {
+      // Profile shodha
+      let { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', authUser.id)
+        .maybeSingle();
+      
+      if (error) throw error;
 
-    // Listen for changes on auth state (login, logout, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchUserProfile(session.user.id);
-      } else {
-        setUserProfile(null);
-        setLoading(false);
-      }
-    });
+      // जर प्रोफाईल सापडली नाही, तर नवीन बनवा (Auto-Repair)
+      if (!data) {
+        console.log("Profile missing, creating one...");
+        const { data: newProfile, error: createError } = await supabase
+          .from('users')
+          .insert([
+            { 
+              id: authUser.id, 
+              email: authUser.email, 
+              name: authUser.user_metadata?.name || 'New User',
+              role: 'admin' // Ithay default 'admin' kara mhanje tumhala access mileyil
+            }
+          ])
+          .select()
+          .single();
 
-    return () => subscription.unsubscribe();
-  }, []);
+        if (createError) throw createError;
+        data = newProfile;
+      }
 
-  /**
-   * Fetch user profile data from users table
-   * @param {string} userId - User ID
-   */
-  const fetchUserProfile = async (userId) => {
-    try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single();
+      setUserProfile(data);
+    } catch (err) {
+      console.error("Critical Sync Error:", err.message);
+      // Fallback: Local state set kara jyamule error screen yenar nahi
+      setUserProfile({ id: authUser.id, role: 'admin', email: authUser.email });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-      if (error) throw error;
-      setUserProfile(data);
-    } catch (error) {
-      console.error('Error fetching user profile:', error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (isInitialized.current) return;
+    isInitialized.current = true;
 
-  /**
-   * Sign in with email and password
-   * @param {string} email - User email
-   * @param {string} password - User password
-   * @returns {Object} Result with success status and error if any
-   */
-  const signIn = async (email, password) => {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+    const initialize = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          setUser(session.user);
+          await fetchProfile(session.user);
+        } else {
+          setLoading(false);
+        }
+      } catch (e) {
+        setLoading(false);
+      }
+    };
 
-      if (error) throw error;
-      return { success: true, data };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
+    initialize();
 
-  /**
-   * Sign out current user
-   */
-  const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error signing out:', error.message);
-    }
-  };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user) {
+        setUser(session.user);
+        await fetchProfile(session.user);
+      } else {
+        setUser(null);
+        setUserProfile(null);
+        setLoading(false);
+      }
+    });
 
-  return {
-    user,
-    userProfile,
-    loading,
-    signIn,
-    signOut,
-    isAuthenticated: !!user,
-    role: userProfile?.role || null,
-  };
+    return () => subscription?.unsubscribe();
+  }, [fetchProfile]);
+
+  const signIn = async (email, password) => {
+    setLoading(true);
+    return await supabase.auth.signInWithPassword({ 
+      email: email.trim(), 
+      password 
+    });
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setUserProfile(null);
+    window.location.href = '/login';
+  };
+
+  return { 
+    user: user ? { ...user, ...userProfile } : null,
+    userProfile, 
+    loading, 
+    role: userProfile?.role || null, 
+    isAuthenticated: !!user, 
+    signIn, 
+    signOut 
+  };
 };
+

@@ -1,42 +1,34 @@
-/**
- * App Component
- * 
- * Main application component that handles:
- * - Authentication state management
- * - Role-based routing
- * - Protected routes
- * - Layout structure
- */
 
+///zUUUUUUUUUUUUUUUUUIIIIIIIIIIIII
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 
-// Import pages
+// Page Imports
 import Login from './pages/Login';
-import Student from './pages/Student';
-import Warden from './pages/Warden';
-import Guard from './pages/Guard';
 import Admin from './pages/Admin';
+import Warden from './pages/Warden';
+import Student from './pages/Student';
+import Guard from './pages/Guard';
+import Staff from './pages/Staff'; 
+import ForgotPassword from './pages/ForgotPassword';
+import UpdatePassword from './pages/UpdatePassword';
 
-/**
- * Protected Route Component
- * Redirects to login if user is not authenticated
- */
+const LoadingScreen = () => (
+  <div className="flex items-center justify-center min-h-screen bg-slate-50">
+    <div className="flex flex-col items-center gap-4">
+      <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-indigo-600"></div>
+      <p className="text-[10px] font-black uppercase tracking-[3px] text-slate-400">Syncing Session...</p>
+    </div>
+  </div>
+);
+
+// --- PROTECTED ROUTE COMPONENT ---
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { isAuthenticated, role, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="text-gray-600 mt-4">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
+  if (loading) return <LoadingScreen />;
+  
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -48,92 +40,48 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
-/**
- * Dashboard Route
- * Redirects to appropriate dashboard based on user role
- */
-const DashboardRoute = () => {
-  const { role, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          <p className="text-gray-600 mt-4">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  switch (role) {
-    case 'student':
-      return <Navigate to="/student" replace />;
-    case 'warden':
-      return <Navigate to="/warden" replace />;
-    case 'guard':
-      return <Navigate to="/guard" replace />;
-    case 'admin':
-      return <Navigate to="/admin" replace />;
-    default:
-      return <Navigate to="/login" replace />;
-  }
-};
-
 function App() {
+  const { isAuthenticated, role, loading } = useAuth();
+
+  if (loading) return <LoadingScreen />;
+
   return (
-    <Router>
+    /* ✅ React Router v7 Future Flags */
+    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
-        {/* Public Routes */}
-        <Route path="/login" element={<Login />} />
+        {/* Auth Routes */}
+        <Route path="/login" element={!isAuthenticated ? <Login /> : <Navigate to="/" replace />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/update-password" element={<UpdatePassword />} />
+        
+        {/* Home Redirector - Based on Role */}
+        <Route path="/" element={
+          <ProtectedRoute>
+            {role === 'admin' && <Navigate to="/admin" replace />}
+            {role === 'warden' && <Navigate to="/warden" replace />}
+            {role === 'student' && <Navigate to="/student" replace />}
+            {role === 'staff' && <Navigate to="/staff" replace />} 
+            {role === 'guard' && <Navigate to="/guard" replace />}
+            {!role && (
+               <div className="h-screen flex items-center justify-center font-bold text-slate-500 uppercase text-[10px] text-center p-4 bg-white">
+                 <div className="max-w-xs space-y-4">
+                   <div className="text-rose-500">⚠️ Profile Not Synced</div>
+                   <p className="leading-relaxed">Contact administrator to assign your role in the system.</p>
+                   <button onClick={() => window.location.reload()} className="bg-slate-100 px-4 py-2 rounded-lg">Retry Sync</button>
+                 </div>
+               </div>
+            )}
+          </ProtectedRoute>
+        } />
 
-        {/* Protected Routes */}
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <DashboardRoute />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/student"
-          element={
-            <ProtectedRoute allowedRoles={['student']}>
-              <Student />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/warden"
-          element={
-            <ProtectedRoute allowedRoles={['warden']}>
-              <Warden />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/guard"
-          element={
-            <ProtectedRoute allowedRoles={['guard']}>
-              <Guard />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <Admin />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Fallback Route */}
+        {/* Dashboard Routes with Role Protection */}
+        <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><Admin /></ProtectedRoute>} />
+        <Route path="/warden" element={<ProtectedRoute allowedRoles={['warden']}><Warden /></ProtectedRoute>} />
+        <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><Student /></ProtectedRoute>} />
+        <Route path="/staff" element={<ProtectedRoute allowedRoles={['staff']}><Staff /></ProtectedRoute>} /> 
+        <Route path="/guard" element={<ProtectedRoute allowedRoles={['guard']}><Guard /></ProtectedRoute>} />
+        
+        {/* 404 Redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>

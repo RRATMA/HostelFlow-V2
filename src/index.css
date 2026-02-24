@@ -2,35 +2,91 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom styles */
+/* --- Custom Base Styles --- */
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply bg-[#F1F5F9] text-[#0F172A] font-sans;
   }
 }
 
+/* --- Professional UI Components --- */
 @layer components {
+  
+  /* 1. Industrial Input Fields (Registration Form साठी खास) */
+  .bordered-input {
+    @apply w-full px-4 py-3 bg-white border border-slate-300 rounded-sm text-sm font-bold text-slate-800 outline-none transition-all placeholder:text-slate-400; /* rounded-sm added here */
+  }
+
+  .bordered-input:focus {
+    @apply border-indigo-600 ring-1 ring-indigo-600 bg-indigo-50/10;
+  }
+
+  .bordered-input:disabled {
+    @apply bg-slate-50 cursor-not-allowed text-slate-400;
+  }
+
+  /* 2. Primary Admin Buttons (Existing, no change) */
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200 ease-in-out shadow-sm hover:shadow-md;
+    @apply bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 px-8 rounded-none transition duration-200 ease-in-out shadow-lg shadow-indigo-900/10 active:scale-95 uppercase tracking-widest text-[11px];
   }
   
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition duration-200 ease-in-out;
-  }
-  
-  .btn-success {
-    @apply bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200 ease-in-out;
+    @apply bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2 px-6 rounded-none transition duration-200 uppercase text-[10px] tracking-wider;
   }
   
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200 ease-in-out;
+    @apply bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-6 rounded-none transition duration-200 shadow-lg shadow-rose-900/10 uppercase text-[10px] tracking-wider;
   }
-  
-  .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition;
+
+  /* 3. Navigation Sidebar Tabs (Modified to use specific classes) */
+  .nav-tab-active {
+    @apply bg-white text-indigo-600 border-l-4 border-indigo-600 shadow-sm font-black uppercase tracking-widest text-[10px];
   }
-  
-  .card {
-    @apply bg-white rounded-lg shadow-md p-6 border border-gray-200;
+
+  .nav-tab-inactive {
+    @apply text-slate-500 border-l-4 border-transparent hover:bg-slate-200/50 hover:text-slate-800 font-bold uppercase tracking-widest text-[10px];
+  }
+
+  /* 4. Table Styles (Existing, no change) */
+  .admin-table {
+    @apply w-full border-collapse border border-slate-200 bg-white;
+  }
+
+  .admin-table-head {
+    @apply bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-widest border-b border-slate-200;
+  }
+
+  /* 5. Analytics Card Hover Effect (Existing, no change) */
+  .stat-card {
+    @apply bg-white p-6 border border-slate-200 rounded-sm shadow-sm flex justify-between items-center transition-all duration-300 hover:border-indigo-400 hover:shadow-md;
+  }
+}
+
+/* --- Custom Utilities (Scrollbar & Animations) --- */
+@layer utilities {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Standard Professional Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-slate-100;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 hover:bg-slate-400 rounded-full;
+  }
+
+  /* Smooth Modal Animation (Existing, no change) */
+  .animate-modal-in {
+    animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
   }
 }
