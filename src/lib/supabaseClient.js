@@ -25,14 +25,27 @@
 
 
 
+// import { createClient } from '@supabase/supabase-js'
+
+// const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+// const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+// // Jar URL empty asel tar fetch fail honarch
+// if (!supabaseUrl) {
+//   console.error("Supabase URL is missing! Check your .env file.");
+// }
+
+// export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// Jar URL empty asel tar fetch fail honarch
+// जर URL नसेल तर रिकाम्या स्ट्रिंगऐवजी एरर टाळा
 if (!supabaseUrl) {
-  console.error("Supabase URL is missing! Check your .env file.");
+  console.warn("VITE_SUPABASE_URL is missing! Check Vercel Environment Variables.");
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '');
